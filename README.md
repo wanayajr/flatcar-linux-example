@@ -32,8 +32,7 @@ wget https://stable.release.flatcar-linux.net/amd64-usr/current/flatcar_producti
 
 VM_ID=113
 VM_NAME="flatcar"
-#MAC="BC:24:11:C7:91:D4"
-MAC="BC:24:11:C7:91:D5"
+MAC="BC:24:11:C7:91:D4"
 
 # Create the vm and import the image to it's disk.
 qm create $VM_ID --cores 2 --memory 4096 --net0 "virtio,bridge=vmbr0" --ipconfig0 "ip=dhcp"
@@ -197,8 +196,6 @@ brew install rg nano docker-compose rclone
 ```
 
 This provides you with any additional tools in a self-contained environment.
-
----
 
 [^1]: [Flatcar Container Linux | Flatcar Container Linux](https://www.flatcar.org/docs/latest/)
 
