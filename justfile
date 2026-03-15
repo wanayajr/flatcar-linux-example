@@ -10,8 +10,8 @@ default:
 
 # Flatcar butane to ignition.
 flatcar-ignite ignition="flatcar.ign":
-    butane --pretty < flatcar.bu > {{ignition}}
+    butane --pretty < flatcar.bu > {{ignition}}.ign
 
 # Custom butane file to custom ignition.
 custom butane ignition:
-    butane --pretty < {{butane}} > {{ignition}}
+    butane --pretty < {{butane}}.bu > {{ignition}}.ign
