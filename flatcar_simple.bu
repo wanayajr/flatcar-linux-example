@@ -1,0 +1,30 @@
+variant: flatcar
+version: 1.1.0
+passwd:
+  users:
+    - name: core
+      ssh_authorized_keys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIEnnsWeDDc2LvfBD9VuyEVB0VhhVswtSSUgAX8Yos7X"
+    - name: wences
+      ssh_authorized_keys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGPxMfD2WMDhdAIDiq3a6/J4YAScjD2sn/R9iMIMHdn4"
+      groups: [ sudo, docker ]
+storage:
+    # Instantiating folders for docker setup.
+  directories:
+    - path: /opt/stacks
+      user:
+        name: wences
+    - path: /opt/dockge
+      user:
+        name: wences
+  files:
+    # https://www.flatcar.org/docs/latest/setup/releases/update-strategies/
+    - path: /etc/flatcar/update.conf
+      overwrite: true
+      contents:
+        inline: |
+          REBOOT_STRATEGY=reboot
+          LOCKSMITHD_REBOOT_WINDOW_START="Thu 03:00"
+          LOCKSMITHD_REBOOT_WINDOW_LENGTH=2h
+      mode: 0420

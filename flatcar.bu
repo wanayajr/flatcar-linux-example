@@ -1,0 +1,117 @@
+# Information about this file specification can be found in footnotes.[^4][^5]
+variant: flatcar
+version: 1.1.0
+passwd:
+  users:
+    - name: core
+      ssh_authorized_keys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIEnnsWeDDc2LvfBD9VuyEVB0VhhVswtSSUgAX8Yos7X"
+    - name: wences
+      ssh_authorized_keys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGPxMfD2WMDhdAIDiq3a6/J4YAScjD2sn/R9iMIMHdn4"
+      groups: [ sudo, docker ]
+storage:
+  directories:
+    # Instantiating folders for docker setup.
+    - path: /opt/stacks
+      user:
+        name: wences
+    - path: /opt/dockge
+      user:
+        name: wences
+  files:
+    # https://www.flatcar.org/docs/latest/setup/releases/update-strategies/
+    - path: /etc/flatcar/update.conf
+      overwrite: true
+      contents:
+        inline: |
+          REBOOT_STRATEGY=reboot
+          LOCKSMITHD_REBOOT_WINDOW_START="Thu 03:00"
+          LOCKSMITHD_REBOOT_WINDOW_LENGTH=2h
+      mode: 0420
+    # This seems to require a manually specified version number.[^3] The
+    # sysupdate timer below should update this to the latest version when
+    # triggered.
+    - path: /opt/extensions/docker-compose/docker-compose-5.0.2-x86-64.raw
+      mode: 0644
+      contents:
+        source: https://extensions.flatcar.org/extensions/docker-compose-5.0.2-x86-64.raw
+    # Config files to keep docker-compose up to date.[^1][^2]
+    - path: /etc/sysupdate.docker-compose.d/docker-compose.conf
+      contents:
+        source: https://extensions.flatcar.org/extensions/docker-compose.conf
+    - path: /etc/sysupdate.d/noop.conf
+      contents:
+        source: https://extensions.flatcar.org/extensions/noop.conf
+    # Basic SSH hardening.
+    - path: /etc/ssh/sshd_config.d/hardening.conf
+      contents:
+        inline: |
+          PasswordAuthentication no
+          PermitRootLogin no
+    # Increasing SSH MaxAuthTries because Bitwarden SSH is dumb.
+    - path: /etc/ssh/sshd_config.d/bitwarden_ssh.conf
+      contents:
+        inline: |
+          MaxAuthTries 30
+  links:
+    - target: /opt/extensions/docker-compose/docker-compose-5.0.2-x86-64.raw
+      path: /etc/extensions/docker-compose.raw
+      hard: false
+systemd:
+  units:
+    # Docker service is disabled by default.
+    - name: containerd.service
+      enabled: true
+    - name: docker.service
+      enabled: true
+
+    # Note(Wences): This is the closest method I've found for a "Run Once" at
+    # first boot method.
+
+    # Create docker network for traefik.
+    # TODO: Replace this with a script that deletes the service after running.
+    - name: runonce.traefik_network.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Create docker traefik network after initialization.
+        After=network-online.target
+        Requires=docker.service
+
+        [Service]
+        ExecStart=/usr/bin/docker network create traefik
+        RemainAfterExit=true
+        Type=oneshot
+
+        [Install]
+        WantedBy=multi-user.target
+
+    # Keeps docker compose up to date.[^1][^2]
+    - name: systemd-sysupdate.timer
+      enabled: true
+    - name: systemd-sysupdate.service
+      dropins:
+        - name: docker-compose.conf
+          contents: |
+            [Service]
+            ExecStartPre=/usr/bin/sh -c "readlink --canonicalize /etc/extensions/docker-compose.raw > /tmp/docker-compose"
+            ExecStartPre=/usr/lib/systemd/systemd-sysupdate -C docker-compose update
+            ExecStartPost=/usr/bin/sh -c "readlink --canonicalize /etc/extensions/docker-compose.raw > /tmp/docker-compose-new"
+            ExecStartPost=/usr/bin/sh -c "if ! cmp --silent /tmp/docker-compose /tmp/docker-compose-new; then touch /run/reboot-required; fi"
+
+# Footnotes:
+# [^1] Installing Docker Compose on Flatcar
+# https://flatcar.github.io/sysext-bakery/docker_compose/
+
+# [^2] Keeping Docker Compose Updated
+# https://github.com/flatcar/Flatcar/issues/894#issuecomment-3112341333
+
+# [^3] Docker-Compose Sysext Releases
+# https://github.com/flatcar/sysext-bakery/releases/tag/docker-compose
+
+# [^4] Flatcar Provided Ignition Specification
+# https://www.flatcar.org/docs/latest/provisioning/ignition/specification/
+
+# [^5] Flatcar Butane Specification
+# https://coreos.github.io/butane/config-flatcar-v1_1/
