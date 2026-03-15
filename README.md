@@ -85,7 +85,7 @@ Once complete, start the VM.
 ### Configuring the VM using Ignition
 
 > [!important]
-> Ignition configuration uses the same user-data file than the cloud-init config.
+> Ignition configuration uses the same user-data file as the cloud-init config.
 > This means that **you cannot use both Ignition config and regular cloud-init**. When setting up an Ignition config, expect the cloud-init services to fail during boot (this is harmless).
 
 Proxmox VE graphical interface does not support setting a custom user-data file. You’ll need to use the command line to achieve this.
